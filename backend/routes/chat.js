@@ -1,16 +1,35 @@
 const express = require('express');
+const rateLimit = require('express-rate-limit');
 const router = express.Router();
 
-router.post('/', async (req, res) => {
+const chatLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    respuesta: 'Alcanzaste el límite temporal de consultas 🌸 Por favor escríbenos directo por WhatsApp. 🧶'
+  }
+});
+
+router.post('/', chatLimiter, async (req, res) => {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 120000);
 
   try {
-    const { mensaje } = req.body;
+    const { mensaje, historial = [] } = req.body;
 
     if (!mensaje || typeof mensaje !== 'string' || !mensaje.trim()) {
       clearTimeout(timeoutId);
-      return res.status(400).json({ error: 'El mensaje es requerido.' });
+      return res.status(400).json({ respuesta: 'Escribe un mensaje antes de enviar 🌸' });
+    }
+
+    const mensajeLimpio = mensaje.trim();
+    if (mensajeLimpio.length > 500) {
+      clearTimeout(timeoutId);
+      return res.status(400).json({
+        respuesta: 'Tu mensaje es muy largo (máximo 500 caracteres) 🧶 Intenta resumirlo un poquito.'
+      });
     }
 
     const apiKey = process.env.GEMINI_API_KEY;
@@ -19,11 +38,39 @@ router.post('/', async (req, res) => {
       return res.status(500).json({ error: 'Falta configurar la GEMINI_API_KEY en el servidor.' });
     }
 
-    const systemPrompt = `Eres balenzIA, asistente virtual de Balenzaa (crochet artesanal en Guayaquil, Ecuador, dirigido por Romina Reyes). 
-Responde con calidez, emojis tiernos (🌸, 🧶) y en máximo 2 o 3 frases. 
+    const historialSeguro = Array.isArray(historial)
+      ? historial
+          .filter(
+            item =>
+              item &&
+              typeof item.texto === 'string' &&
+              item.texto.trim() &&
+              (item.remitente === 'usuario' || item.remitente === 'bot')
+          )
+          .slice(-6)
+      : [];
+
+    const yaInicioConversacion = historialSeguro.length > 1;
+
+    const systemPrompt = `Eres balenzIA, asistente virtual de Balenzaa (crochet artesanal en Guayaquil, Ecuador, dirigido por Romina Reyes).
+Responde con calidez, emojis tiernos (🌸, 🧶) y en máximo 2 o 3 frases.
+${yaInicioConversacion
+  ? 'La conversación ya empezó: NO saludes con "¡Hola!" ni te presentes de nuevo; responde directo a lo que pregunta el cliente.'
+  : 'Saluda brevemente solo si es el inicio de la charla.'}
 - Dudas de precios o disponibilidad: sugiéreles amablemente hacer un "Encargo personalizado".
 - Dudas de cuidados: indica que los amigurumis se lavan a mano con agua fría y jabón suave, sin escurrir.
 - Dudas fuera de contexto: guíalos a contactar directamente con Romina por WhatsApp.`;
+
+    const contents = [
+      ...historialSeguro.map(item => ({
+        role: item.remitente === 'usuario' ? 'user' : 'model',
+        parts: [{ text: item.texto.trim().slice(0, 500) }]
+      })),
+      {
+        role: 'user',
+        parts: [{ text: mensajeLimpio }]
+      }
+    ];
 
     const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:streamGenerateContent?alt=sse&key=${encodeURIComponent(apiKey)}`;
 
@@ -34,14 +81,10 @@ Responde con calidez, emojis tiernos (🌸, 🧶) y en máximo 2 o 3 frases.
       },
       signal: controller.signal,
       body: JSON.stringify({
-        contents: [
-          {
-            role: 'user',
-            parts: [
-              { text: `${systemPrompt}\n\nCliente: ${mensaje.trim()}` }
-            ]
-          }
-        ],
+        systemInstruction: {
+          parts: [{ text: systemPrompt }]
+        },
+        contents,
         generationConfig: {
           thinkingConfig: {
             thinkingLevel: 'MINIMAL'
@@ -69,7 +112,7 @@ Responde con calidez, emojis tiernos (🌸, 🧶) y en máximo 2 o 3 frases.
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
     let buffer = '';
-    let enviòAlgo = false;
+    let envioAlgo = false;
 
     while (true) {
       const { done, value } = await reader.read();
@@ -92,14 +135,14 @@ Responde con calidez, emojis tiernos (🌸, 🧶) y en máximo 2 o 3 frases.
           for (const part of parts) {
             if (part?.text && !part?.thought) {
               res.write(part.text);
-              enviòAlgo = true;
+              envioAlgo = true;
             }
           }
         } catch (_) {}
       }
     }
 
-    if (!enviòAlgo) {
+    if (!envioAlgo) {
       res.write('¡Te responderemos pronto por WhatsApp! 🧶');
     }
 
