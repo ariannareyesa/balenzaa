@@ -4,9 +4,8 @@ const MAX_MENSAJES_SESION = 8;
 const MAX_CARACTERES = 500;
 
 const SUGERENCIAS_RAPIDAS = [
-  '¿Cómo pido un encargo personalizado?',
-  '¿Cómo se lavan los amigurumis?',
-  '¿Tienen disponibilidad?'
+  '¿Cómo hago un encargo?',
+  '¿Cómo pago mi pedido?'
 ];
 
 function BalenzIA() {
@@ -33,7 +32,7 @@ function BalenzIA() {
 
     const historialPrevio = mensajes
       .filter(m => m.texto && m.texto.trim())
-      .slice(-6);
+      .slice(-8);
 
     setMensajesEnviados(prev => prev + 1);
     setMensajes(prev => [
@@ -75,20 +74,20 @@ function BalenzIA() {
           dataError = await res.json();
         } catch (_) {}
         actualizarUltimoBot(
-          dataError?.respuesta || 'Alcanzaste el límite de mensajes por ahora 🌸 Escríbele a Romina directo por WhatsApp. 🧶'
+          dataError?.respuesta || 'Alcanzaste el límite de mensajes por ahora. Escríbele a Romina directo por WhatsApp.'
         );
         return;
       }
 
       if (contentType.includes('application/json')) {
         const data = await res.json();
-        actualizarUltimoBot(data.respuesta || data.error || '¡Te responderemos pronto por WhatsApp! 🧶');
+        actualizarUltimoBot(data.respuesta || data.error || 'Te responderemos pronto por WhatsApp.');
         return;
       }
 
       if (!res.body) {
         const textoPlano = await res.text();
-        actualizarUltimoBot(textoPlano.trim() || '¡Te responderemos pronto por WhatsApp! 🧶');
+        actualizarUltimoBot(textoPlano.trim() || 'Te responderemos pronto por WhatsApp.');
         return;
       }
 
@@ -104,11 +103,11 @@ function BalenzIA() {
       }
 
       if (!acumulado.trim()) {
-        actualizarUltimoBot('¡Te responderemos pronto por WhatsApp! 🧶');
+        actualizarUltimoBot('Te responderemos pronto por WhatsApp.');
       }
     } catch (err) {
       console.error(err);
-      actualizarUltimoBot('¡Ups! Ocurrió un pequeño error de conexión, pero Romina te atiende con gusto en el botón de WhatsApp. ✨');
+      actualizarUltimoBot('Ocurrió un pequeño error de conexión, pero Romina te atiende con gusto en el botón de WhatsApp.');
     } finally {
       setCargando(false);
     }
@@ -151,7 +150,7 @@ function BalenzIA() {
       {abierto && (
         <div style={{
           width: '330px',
-          height: '455px',
+          height: '445px',
           background: 'white',
           borderRadius: '24px',
           boxShadow: '0 12px 35px rgba(116,64,79,0.22)',
@@ -212,7 +211,7 @@ function BalenzIA() {
           </div>
 
           {!limiteAlcanzado && (
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px', padding: '0.4rem 0.6rem', background: '#FFFDF9', borderTop: '1px solid rgba(243,166,184,0.35)' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', padding: '0.45rem 0.65rem', background: '#FFFDF9', borderTop: '1px solid rgba(243,166,184,0.35)' }}>
               {SUGERENCIAS_RAPIDAS.map((sugerencia) => (
                 <button
                   key={sugerencia}
@@ -220,8 +219,8 @@ function BalenzIA() {
                   disabled={cargando}
                   onClick={() => enviarConsulta(sugerencia)}
                   style={{
-                    fontSize: '0.72rem',
-                    padding: '4px 8px',
+                    fontSize: '0.73rem',
+                    padding: '4px 9px',
                     borderRadius: '999px',
                     border: '1px solid var(--rosa-claro)',
                     background: 'white',
@@ -238,7 +237,7 @@ function BalenzIA() {
 
           <div style={{ fontSize: '0.72rem', color: '#888', padding: '0.25rem 0.7rem', background: 'white' }}>
             {limiteAlcanzado
-              ? 'Alcanzaste el límite de esta sesión 🧶 Usa Encargos o WhatsApp.'
+              ? 'Alcanzaste el límite de esta sesión. Usa Encargos o WhatsApp.'
               : `Mensajes restantes: ${MAX_MENSAJES_SESION - mensajesEnviados}/${MAX_MENSAJES_SESION}`}
           </div>
 

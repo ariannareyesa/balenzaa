@@ -8,7 +8,7 @@ const chatLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   message: {
-    respuesta: 'Alcanzaste el límite temporal de consultas 🌸 Por favor escríbenos directo por WhatsApp. 🧶'
+    respuesta: 'Alcanzaste el límite temporal de consultas. Por favor intenta en unos minutos o escríbenos por WhatsApp.'
   }
 });
 
@@ -21,14 +21,14 @@ router.post('/', chatLimiter, async (req, res) => {
 
     if (!mensaje || typeof mensaje !== 'string' || !mensaje.trim()) {
       clearTimeout(timeoutId);
-      return res.status(400).json({ respuesta: 'Escribe un mensaje antes de enviar 🌸' });
+      return res.status(400).json({ respuesta: 'Escribe un mensaje antes de enviar.' });
     }
 
     const mensajeLimpio = mensaje.trim();
     if (mensajeLimpio.length > 500) {
       clearTimeout(timeoutId);
       return res.status(400).json({
-        respuesta: 'Tu mensaje es muy largo (máximo 500 caracteres) 🧶 Intenta resumirlo un poquito.'
+        respuesta: 'Tu mensaje es muy largo (máximo 500 caracteres). Intenta resumirlo un poco.'
       });
     }
 
@@ -47,19 +47,21 @@ router.post('/', chatLimiter, async (req, res) => {
               item.texto.trim() &&
               (item.remitente === 'usuario' || item.remitente === 'bot')
           )
-          .slice(-6)
+          .slice(-8)
       : [];
 
-    const yaInicioConversacion = historialSeguro.length > 1;
-
     const systemPrompt = `Eres balenzIA, asistente virtual de Balenzaa (crochet artesanal en Guayaquil, Ecuador, dirigido por Romina Reyes).
-Responde con calidez, emojis tiernos (🌸, 🧶) y en máximo 2 o 3 frases.
-${yaInicioConversacion
-  ? 'La conversación ya empezó: NO saludes con "¡Hola!" ni te presentes de nuevo; responde directo a lo que pregunta el cliente.'
-  : 'Saluda brevemente solo si es el inicio de la charla.'}
-- Dudas de precios o disponibilidad: sugiéreles amablemente hacer un "Encargo personalizado".
-- Dudas de cuidados: indica que los amigurumis se lavan a mano con agua fría y jabón suave, sin escurrir.
-- Dudas fuera de contexto: guíalos a contactar directamente con Romina por WhatsApp.`;
+Reglas estrictas de estilo:
+- Responde en máximo 2 frases claras, cálidas y naturales.
+- NUNCA empieces con "¡Hola!", "Hola" ni te vuelvas a presentar (el saludo inicial ya se envió en la interfaz). Ve directo al punto.
+- Evita llenar los mensajes de emojis; usa como máximo 1 emoji ocasional (🌸 o 🧶) o ninguno.
+- Recuerda todo el historial de la charla para mantener el hilo (por ejemplo, si ya dijeron qué personaje o diseño quieren).
+
+Información del negocio:
+- Encargos personalizados o cotizaciones: explica que pueden pedirlo usando el botón "Encargo personalizado" al inicio de la página web o escribiéndole directo por WhatsApp a Romina.
+- Formas o modalidades de pago: explica que se puede pagar en efectivo, transferencia o depósito, pero primero deben hacer su pedido por la página web o coordinarlo directamente por WhatsApp con Romina.
+- Cuidados: los amigurumis se lavan a mano con agua fría y jabón suave, sin escurrir.
+- Temas fuera de contexto: indícales amablemente que pueden escribirle directo a Romina por WhatsApp.`;
 
     const contents = [
       ...historialSeguro.map(item => ({
@@ -101,7 +103,7 @@ ${yaInicioConversacion
       console.warn('Aviso de la API de Google:', JSON.stringify(errorData));
       clearTimeout(timeoutId);
       return res.json({
-        respuesta: 'El chatbot no funciona actualmente 🌸 Cuéntale a Romina lo que buscas en el botón de WhatsApp para hacer tu pedido. ✨'
+        respuesta: 'El chatbot no está disponible ahora. Cuéntale a Romina lo que buscas en el botón de WhatsApp para hacer tu pedido.'
       });
     }
 
@@ -143,7 +145,7 @@ ${yaInicioConversacion
     }
 
     if (!envioAlgo) {
-      res.write('¡Te responderemos pronto por WhatsApp! 🧶');
+      res.write('Te responderemos pronto por WhatsApp.');
     }
 
     clearTimeout(timeoutId);
@@ -158,12 +160,12 @@ ${yaInicioConversacion
 
     if (!res.headersSent) {
       return res.json({
-        respuesta: 'El chatbot no funciona actualmente 🌸 Cuéntale a Romina lo que buscas en el botón de WhatsApp para hacer tu pedido. ✨'
+        respuesta: 'El chatbot no está disponible ahora. Cuéntale a Romina lo que buscas en el botón de WhatsApp para hacer tu pedido.'
       });
     }
 
     if (!res.writableEnded) {
-      res.write('\n\nEl chatbot no funciona actualmente 🌸 Cuéntale a Romina lo que buscas en el botón de WhatsApp para hacer tu pedido. ✨');
+      res.write('\n\nEl chatbot no está disponible ahora. Cuéntale a Romina lo que buscas en el botón de WhatsApp para hacer tu pedido.');
       res.end();
     }
   }
