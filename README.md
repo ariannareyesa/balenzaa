@@ -202,11 +202,9 @@ La arquitectura separa la entrega de la interfaz y el procesamiento del servidor
 
 ## Capturas de la Página
 
-![Vista principal de Balenzaa](./docs/screenshots/tienda.png)
-![Asistente virtual balenzIA en la tienda](./docs/screenshots/balenzia-chat.png)
-![Panel administrativo de pedidos y métricas](./docs/screenshots/admin-panel.png)
-
----
+<p align="center">
+  <img src="./docs/screenshots/screenshots.png" alt="Collage de Balenzaa" width="100%" />
+</p>
 
 ## Autora
 
