@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 
-const MAX_MENSAJES_SESION = 8;
+const MAX_MENSAJES_SESION = 3;
 const MAX_CARACTERES = 500;
 
 const SUGERENCIAS_RAPIDAS = [
