@@ -85,6 +85,11 @@ function BalenzIA() {
         return;
       }
 
+      if (!res.ok) {
+        actualizarUltimoBot('El servidor está despertando 🌸 Intenta enviar tu mensaje de nuevo en unos segundos o escríbele a Romina por WhatsApp.');
+        return;
+      }
+
       if (!res.body) {
         const textoPlano = await res.text();
         actualizarUltimoBot(textoPlano.trim() || 'Te responderemos pronto por WhatsApp.');
