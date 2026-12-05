@@ -1,5 +1,14 @@
 import React, { useState, useRef, useEffect } from 'react';
 
+const MAX_MENSAJES_SESION = 8;
+const MAX_CARACTERES = 500;
+
+const SUGERENCIAS_RAPIDAS = [
+  '¿Cómo pido un encargo personalizado?',
+  '¿Cómo se lavan los amigurumis?',
+  '¿Tienen disponibilidad?'
+];
+
 function BalenzIA() {
   const [abierto, setAbierto] = useState(false);
   const [mensajes, setMensajes] = useState([
@@ -7,7 +16,10 @@ function BalenzIA() {
   ]);
   const [inputTexto, setInputTexto] = useState('');
   const [cargando, setCargando] = useState(false);
+  const [mensajesEnviados, setMensajesEnviados] = useState(0);
   const listaMensajesRef = useRef(null);
+
+  const limiteAlcanzado = mensajesEnviados >= MAX_MENSAJES_SESION;
 
   useEffect(() => {
     if (listaMensajesRef.current) {
@@ -15,17 +27,23 @@ function BalenzIA() {
     }
   }, [mensajes, cargando, abierto]);
 
-  const enviarMensaje = async (e) => {
-    e.preventDefault();
-    if (!inputTexto.trim() || cargando) return;
+  const enviarConsulta = async (textoDirecto) => {
+    const mensajeUsuario = (typeof textoDirecto === 'string' ? textoDirecto : inputTexto).trim();
+    if (!mensajeUsuario || cargando || limiteAlcanzado) return;
 
-    const mensajeUsuario = inputTexto.trim();
+    const historialPrevio = mensajes
+      .filter(m => m.texto && m.texto.trim())
+      .slice(-6);
+
+    setMensajesEnviados(prev => prev + 1);
     setMensajes(prev => [
       ...prev,
       { remitente: 'usuario', texto: mensajeUsuario },
       { remitente: 'bot', texto: '' }
     ]);
-    setInputTexto('');
+    if (typeof textoDirecto !== 'string') {
+      setInputTexto('');
+    }
     setCargando(true);
 
     const actualizarUltimoBot = (nuevoTexto) => {
@@ -43,14 +61,28 @@ function BalenzIA() {
       const res = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mensaje: mensajeUsuario })
+        body: JSON.stringify({
+          mensaje: mensajeUsuario,
+          historial: historialPrevio
+        })
       });
 
       const contentType = res.headers.get('content-type') || '';
 
+      if (res.status === 429) {
+        let dataError = null;
+        try {
+          dataError = await res.json();
+        } catch (_) {}
+        actualizarUltimoBot(
+          dataError?.respuesta || 'Alcanzaste el límite de mensajes por ahora 🌸 Escríbele a Romina directo por WhatsApp. 🧶'
+        );
+        return;
+      }
+
       if (contentType.includes('application/json')) {
         const data = await res.json();
-        actualizarUltimoBot(data.respuesta || '¡Te responderemos pronto por WhatsApp! 🧶');
+        actualizarUltimoBot(data.respuesta || data.error || '¡Te responderemos pronto por WhatsApp! 🧶');
         return;
       }
 
@@ -80,6 +112,11 @@ function BalenzIA() {
     } finally {
       setCargando(false);
     }
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    enviarConsulta();
   };
 
   return (
@@ -114,7 +151,7 @@ function BalenzIA() {
       {abierto && (
         <div style={{
           width: '330px',
-          height: '440px',
+          height: '455px',
           background: 'white',
           borderRadius: '24px',
           boxShadow: '0 12px 35px rgba(116,64,79,0.22)',
@@ -174,19 +211,60 @@ function BalenzIA() {
             {cargando && <div style={{ fontSize: '0.8rem', color: '#888', fontStyle: 'italic' }}>balenzIA está escribiendo...</div>}
           </div>
 
-          <form onSubmit={enviarMensaje} style={{ display: 'flex', borderTop: '1px solid var(--rosa-claro)', padding: '0.5rem', background: 'white' }}>
+          {!limiteAlcanzado && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px', padding: '0.4rem 0.6rem', background: '#FFFDF9', borderTop: '1px solid rgba(243,166,184,0.35)' }}>
+              {SUGERENCIAS_RAPIDAS.map((sugerencia) => (
+                <button
+                  key={sugerencia}
+                  type="button"
+                  disabled={cargando}
+                  onClick={() => enviarConsulta(sugerencia)}
+                  style={{
+                    fontSize: '0.72rem',
+                    padding: '4px 8px',
+                    borderRadius: '999px',
+                    border: '1px solid var(--rosa-claro)',
+                    background: 'white',
+                    color: 'var(--tinta)',
+                    cursor: cargando ? 'not-allowed' : 'pointer',
+                    opacity: cargando ? 0.6 : 1
+                  }}
+                >
+                  {sugerencia}
+                </button>
+              ))}
+            </div>
+          )}
+
+          <div style={{ fontSize: '0.72rem', color: '#888', padding: '0.25rem 0.7rem', background: 'white' }}>
+            {limiteAlcanzado
+              ? 'Alcanzaste el límite de esta sesión 🧶 Usa Encargos o WhatsApp.'
+              : `Mensajes restantes: ${MAX_MENSAJES_SESION - mensajesEnviados}/${MAX_MENSAJES_SESION}`}
+          </div>
+
+          <form onSubmit={handleSubmit} style={{ display: 'flex', borderTop: '1px solid var(--rosa-claro)', padding: '0.5rem', background: 'white' }}>
             <input
               type="text"
               value={inputTexto}
+              maxLength={MAX_CARACTERES}
               onChange={e => setInputTexto(e.target.value)}
-              placeholder="Escribe tu duda..."
-              disabled={cargando}
+              placeholder={limiteAlcanzado ? 'Límite alcanzado' : 'Escribe tu duda...'}
+              disabled={cargando || limiteAlcanzado}
               style={{ flex: 1, border: 'none', padding: '0.5rem', fontSize: '0.9rem', outline: 'none' }}
             />
             <button
               type="submit"
-              disabled={cargando}
-              style={{ background: 'var(--rosa)', color: 'white', border: 'none', borderRadius: '12px', padding: '0 0.9rem', cursor: cargando ? 'not-allowed' : 'pointer', fontWeight: 'bold', opacity: cargando ? 0.65 : 1 }}
+              disabled={cargando || limiteAlcanzado}
+              style={{
+                background: 'var(--rosa)',
+                color: 'white',
+                border: 'none',
+                borderRadius: '12px',
+                padding: '0 0.9rem',
+                cursor: (cargando || limiteAlcanzado) ? 'not-allowed' : 'pointer',
+                fontWeight: 'bold',
+                opacity: (cargando || limiteAlcanzado) ? 0.65 : 1
+              }}
             >
               ➤
             </button>
