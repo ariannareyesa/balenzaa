@@ -202,13 +202,9 @@ La arquitectura separa la entrega de la interfaz y el procesamiento del servidor
 
 ## Capturas de la Página
 
-Guarda tus capturas en `docs/screenshots/` y descomenta o ajusta las rutas cuando las subas al repositorio:
-
-```markdown
-![Vista principal y catálogo de Balenzaa](./docs/screenshots/tienda-catalogo.png)
+![Vista principal de Balenzaa](./docs/screenshots/tienda.png)
 ![Asistente virtual balenzIA en la tienda](./docs/screenshots/balenzia-chat.png)
 ![Panel administrativo de pedidos y métricas](./docs/screenshots/admin-panel.png)
-```
 
 ---
 
