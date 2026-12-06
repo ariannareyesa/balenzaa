@@ -6,15 +6,15 @@ Plataforma web full-stack desarrollada con el stack **MERN** (**MongoDB**, **Exp
 
 ## Tabla de Contenidos
 
-- [Características Principales](#-características-principales)
-- [Asistente Virtual balenzIA](#-asistente-virtual-balenzia)
-- [Arquitectura del Proyecto](#-arquitectura-del-proyecto)
-- [Stack Técnico](#-stack-técnico)
-- [Instalación y Uso Local](#-instalación-y-uso-local)
-- [Despliegue en Producción (Vercel + Render)](#-despliegue-en-producción-vercel--render)
-- [Seguridad y Control de Consumo](#-seguridad-y-control-de-consumo)
-- [Capturas de la Página](#-capturas-de-la-página)
-- [Autora](#-autora)
+- [Características Principales](#características-principales)
+- [Asistente Virtual balenzIA](#asistente-virtual-balenzia)
+- [Arquitectura del Proyecto](#arquitectura-del-proyecto)
+- [Stack Técnico](#stack-técnico)
+- [Instalación y Uso Local](#instalación-y-uso-local)
+- [Despliegue en Producción (Vercel + Render)](#despliegue-en-producción-vercel--render)
+- [Seguridad y Control de Consumo](#seguridad-y-control-de-consumo)
+- [Capturas de la Página](#capturas-de-la-página)
+- [Autora](#autora)
 
 ---
 
